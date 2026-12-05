@@ -134,17 +134,18 @@ input,select,textarea{font-family:inherit}
 .fold.open .body{display:block}
 
 /* supplements */
-.sup{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
-.sup:last-child{border:none}
-.sup .box{width:20px;height:20px;border-radius:7px;border:1.5px solid var(--tx3);display:flex;align-items:center;justify-content:center;font-size:12px;color:transparent;flex-shrink:0}
-.sup.done .box{background:var(--lime);border-color:var(--lime);color:#111}
-.sup.done span{color:var(--tx3);text-decoration:line-through}
-.sup .when{margin-left:auto;font-size:10px;color:var(--tx3);text-align:right}
-.water{display:flex;align-items:center;gap:12px}
-.water .num{font-size:20px;font-weight:800;min-width:104px}
-.water .num.ok{color:var(--lime)}
-.water .bar{flex:1;height:8px;background:var(--card2);border-radius:4px;overflow:hidden}
-.water .bar i{display:block;height:100%;background:var(--blue);border-radius:4px;transition:width .4s}
+/* 补剂方块打卡：默认暗，点亮 lime */
+.suphint{font-size:11px;color:var(--tx2);margin:2px 1px 11px;display:flex;align-items:center;gap:6px}
+.supgrid{display:flex;gap:9px}
+.suptile{flex:1 1 0;min-width:0;position:relative;background:var(--card2);border:1px solid var(--line);border-radius:14px;aspect-ratio:1/1.12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px 3px;transition:background .22s,border-color .22s,transform .12s;overflow:hidden}
+.suptile:active{transform:scale(.94)}
+.suptile .ico{font-size:25px;line-height:1;filter:grayscale(1) opacity(.4);transition:filter .25s}
+.suptile .nm{font-size:10px;color:var(--tx3);text-align:center;line-height:1.25;font-weight:600;transition:color .22s}
+.suptile.on{background:linear-gradient(160deg,rgba(198,244,50,.17),rgba(198,244,50,.04));border-color:rgba(198,244,50,.6)}
+.suptile.on .ico{filter:none}
+.suptile.on .nm{color:var(--lime)}
+.suptile .ck{position:absolute;top:6px;right:6px;width:15px;height:15px;border-radius:50%;background:var(--lime);color:#111;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(.5);transition:opacity .2s,transform .2s}
+.suptile.on .ck{opacity:1;transform:scale(1)}
 .wbtns{display:flex;gap:6px;margin-top:10px}
 .wbtn{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:12px;font-weight:600;color:var(--tx2)}
 .wbtn:active{background:var(--lime);color:#111}
@@ -294,23 +295,8 @@ input,select,textarea{font-family:inherit}
     <div class="st"><h2>三餐</h2><span class="sub">每餐随时可记 · 点 ＋ 添加</span></div>
     <div id="meals"></div>
 
-    <div class="st"><h2>执行项</h2><span class="sub">点开打卡</span></div>
-    <div class="fold" id="foldSup">
-      <div class="fh" onclick="this.parentElement.classList.toggle('open')"><h3>💊 补剂</h3><span class="badge" id="supBadge"></span></div>
-      <div class="body" id="supList"></div>
-    </div>
-    <div class="fold" id="foldWater">
-      <div class="fh" onclick="this.parentElement.classList.toggle('open')"><h3>💧 喝水</h3><span class="badge" id="waterBadge"></span></div>
-      <div class="body">
-        <div class="water"><span class="num" id="waterNum">0ml</span><div class="bar"><i id="waterBar" style="width:0%"></i></div></div>
-        <div class="wbtns"><button class="wbtn" onclick="addWater(250)">+250ml</button><button class="wbtn" onclick="addWater(500)">+500ml</button><button class="wbtn" onclick="addWater(-250)">−250ml</button></div>
-      </div>
-    </div>
-    <div class="fold" id="foldBed">
-      <div class="fh" onclick="this.parentElement.classList.toggle('open')"><h3>🌙 睡前自检</h3><span class="badge" id="bedBadge"></span></div>
-      <div class="body" id="bedList"></div>
-    </div>
-
+    <div class="st"><h2>补剂</h2><span class="sub" id="supBadge"></span></div>
+    <div id="supGrid"></div>
     <div class="st"><h2>数据</h2><span class="sub">纯数据 JSON 导出</span></div>
     <div class="wbtns" style="margin-bottom:16px">
       <button class="wbtn" onclick="exportRange('week')">⬇ 导出本周</button>
@@ -376,7 +362,7 @@ input,select,textarea{font-family:inherit}
   <div class="srow"><span>数据备份（导出 JSON）</span><button class="btn-s" onclick="exportData()">导出</button></div>
   <div class="srow"><span>恢复备份</span><button class="btn-s" onclick="document.getElementById('impFile').click()">导入</button></div>
   <input type="file" id="impFile" accept=".json" style="display:none" onchange="importData(this)">
-  <div class="srow" style="font-size:11px;color:var(--tx3)">目标：70kg · 蛋白140g · 碳水315g · 脂肪63g · 2450kcal · 纤维25g · 水2L</div>
+  <div class="srow" style="font-size:11px;color:var(--tx3)">目标：70kg · 蛋白140g · 碳水315g · 脂肪63g · 2450kcal · 纤维25g</div>
 </div>
 
 <!-- 选动作 bottom sheet -->
@@ -392,16 +378,23 @@ input,select,textarea{font-family:inherit}
 
 <script>
 // ============ 常量 ============
-const T = { kcal:2450, protein:140, carb:315, fat:63, fiber:25, water:2000 };
+const T = { kcal:2450, protein:140, carb:315, fat:63, fiber:25 };
 const MEALS = [
   {key:'b', name:'早餐', tgt:'蛋白30-40 · 碳水60-80 · 脂肪10-15', sug:()=>h()<10},
   {key:'l', name:'午餐', tgt:'蛋白40-45 · 碳水80-100 · 脂肪20', sug:()=>h()>=10&&h()<15},
-  {key:'d', name:'晚餐', tgt:'蛋白35-40 · 碳水50-70 · 脂肪20', sug:()=>h()>=15&&h()<21},
-  {key:'s', name:'加餐', tgt:'三餐不够时补 · 练后=增肌粉', sug:()=>h()>=21||h()<5}
+  {key:'d', name:'晚餐', tgt:'蛋白35-40 · 碳水50-70 · 脂肪20', sug:()=>h()>=15&&h()<21}
 ];
-const BED = ['蛋白质凑够140g','碳水：训练日拉高/休息日略降','纤维≥25g','喝水≥2L','补剂吃完'];
-const SUP_T = [['t_fish','Swisse 鱼油 1粒','晚餐随餐'],['t_mass','增肌粉 1份','练后30min内'],['t_creat','肌酸片 6片','练后 · 与增肌粉同服'],['t_banana','练前香蕉(可选)','练前45-60min · 看饥饿度']];
-const SUP_R = [['r_fish','Swisse 鱼油 1粒','晚餐随餐'],['r_creat','肌酸片 6片','推荐晚餐 · 每天必吃'],['r_mass','增肌粉 1份(按需)','三餐没达标才喝']];
+const SUP_T = [
+  {k:'t_fish', n:'Swisse 鱼油 1粒', s:'鱼油', w:'晚餐随餐', i:'🐟'},
+  {k:'t_mass', n:'增肌粉 1份', s:'增肌粉', w:'练后30min内', i:'🥤'},
+  {k:'t_creat', n:'肌酸片 6片', s:'肌酸', w:'练后 · 与增肌粉同服', i:'💪'},
+  {k:'t_banana', n:'练前香蕉(可选)', s:'香蕉', w:'练前45-60min · 看饥饿度', i:'🍌'}
+];
+const SUP_R = [
+  {k:'r_fish', n:'Swisse 鱼油 1粒', s:'鱼油', w:'晚餐随餐', i:'🐟'},
+  {k:'r_creat', n:'肌酸片 6片', s:'肌酸', w:'推荐晚餐 · 每天必吃', i:'💪'},
+  {k:'r_mass', n:'增肌粉 1份(按需)', s:'增肌粉', w:'三餐没达标才喝', i:'🥤'}
+];
 const REST_SEC = 90;
 const DEF_LIB = [
   {id:'l0', name:'杠铃卧推', sets:4}, {id:'l1', name:'哑铃肩推', sets:3},
@@ -418,7 +411,7 @@ let S = load(), viewDate = todayKey(), pg = 'diet';
 let viewAnchor = new Date();   // 周横条当前显示的所在周锚点
 function todayKey(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function dateKey(offset){ const d=new Date(); d.setDate(d.getDate()+offset); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-function blankDay(){ return {meals:{b:[],l:[],d:[],s:[]}, sup:{}, bed:{}, water:0, workout:{}, train:false, ex:[]}; }
+function blankDay(){ return {meals:{b:[],l:[],d:[]}, sup:{}, workout:{}, train:false, ex:[]}; }
 function load(){
   try{
     const raw = JSON.parse(localStorage.getItem('fittrack_v2')||'{}');
@@ -610,36 +603,23 @@ function dayTrained(key){
   return Object.values(dd.workout).some(arr=>arr&&arr.sets&&arr.sets.some(x=>x.done));
 }
 
-// ============ 执行项 ============
+// ============ 补剂方块打卡 ============
 function renderSup(){
   const isTrain = isTrainDay(viewDate);
   const list = isTrain?SUP_T:SUP_R;
-  const done = list.filter(s=>D().sup[s[0]]).length;
-  document.getElementById('supBadge').textContent = `${done}/${list.length}`;
-  document.getElementById('supList').innerHTML =
-    `<div style="font-size:11px;color:var(--tx3);margin-bottom:4px">${isTrain?'🏋️ 今天是训练日':'🛌 今天是休息日'}（按排班自动判断）</div>` +
-    list.map(s=>{ const on=!!D().sup[s[0]];
-      return `<div class="sup ${on?'done':''}" onclick="toggleSup('${s[0]}')"><div class="box">✓</div><span>${s[1]}</span><span class="when">${s[2]}</span></div>`;
-    }).join('');
+  const done = list.filter(s=>D().sup[s.k]).length;
+  document.getElementById('supBadge').textContent = `${done}/${list.length} 已打卡`;
+  document.getElementById('supGrid').innerHTML =
+    `<div class="suphint">${isTrain?'🏋️ 训练日':'🛌 休息日'} · 点方块打卡</div>` +
+    `<div class="supgrid">` +
+    list.map(s=>{ const on=!!D().sup[s.k];
+      return `<button class="suptile ${on?'on':''}" title="${esc(s.n)} · ${esc(s.w)}" onclick="toggleSup('${s.k}')">
+        <span class="ico">${s.i}</span><span class="nm">${s.s}</span><span class="ck">✓</span>
+      </button>`;
+    }).join('') + `</div>`;
 }
 function toggleSup(k){ D().sup[k]=!D().sup[k]; save(); renderSup(); if(D().sup[k])toast('💊 打卡成功'); }
-function renderWater(){
-  const w=D().water||0, ok=w>=T.water;
-  document.getElementById('waterNum').textContent = w+'ml';
-  document.getElementById('waterNum').classList.toggle('ok',ok);
-  document.getElementById('waterBar').style.width = Math.min(100,w/T.water*100)+'%';
-  document.getElementById('waterBadge').textContent = `${Math.round(w/T.water*100)}%`;
-}
-function addWater(n){ D().water=Math.max(0,(D().water||0)+n); save(); renderWater(); }
-function renderBed(){
-  const done = BED.filter((_,i)=>D().bed[i]).length;
-  document.getElementById('bedBadge').textContent = `${done}/${BED.length}`;
-  document.getElementById('bedList').innerHTML = BED.map((c,i)=>{ const on=!!D().bed[i];
-    return `<div class="sup ${on?'done':''}" onclick="D().bed['${i}']=!D().bed['${i}'];save();renderBed()"><div class="box">✓</div><span>${c}</span></div>`;
-  }).join('');
-}
-function renderDiet(){ renderStrip(); renderHero(); renderMeals(); renderSup(); renderWater(); renderBed(); }
-
+function renderDiet(){ renderStrip(); renderHero(); renderMeals(); renderSup(); }
 // ============ 记录流程 ============
 let logMeal='b', logSrc='qa', cfmItems=[], cfmMeal='b';
 function openLog(meal){ if(meal) logMeal=meal; renderMealPick(); setSrc(logSrc); show('logSheet'); }
@@ -804,7 +784,7 @@ function openSettings(){
   show('setSheet');
 }
 // ---- 检查更新：读 version.json 比对版本号，有新版则提供 APK 下载 ----
-const APP_VERSION='2.7.0';
+const APP_VERSION='2.7.1';
 const UPDATE_BASE = location.pathname.replace(/[^/]*$/, ''); // 站内相对路径
 function verKey(v){ return v.split('.').map(n=>+n||0); }
 function isNewer(a,b){ const x=verKey(a),y=verKey(b); for(let i=0;i<Math.max(x.length,y.length);i++){ if((y[i]||0)>(x[i]||0)) return true; if((y[i]||0)<(x[i]||0)) return false; } return false; }
