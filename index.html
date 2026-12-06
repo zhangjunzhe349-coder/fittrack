@@ -376,6 +376,15 @@ input,select,textarea{font-family:inherit}
   <div class="srow" style="font-size:11px;color:var(--tx3)">目标：70kg · 蛋白140g · 碳水315g · 脂肪63g · 2450kcal · 纤维25g</div>
 </div>
 
+<!-- 长按删除补剂确认 -->
+<div class="sheet" id="supDeleteSheet">
+  <div class="grab"></div>
+  <h3>删除补剂</h3>
+  <div id="supDelName" style="font-size:14px;color:var(--tx2);margin-bottom:16px;line-height:1.6"></div>
+  <button class="bigbtn" onclick="confirmDeleteSup()">确认删除</button>
+  <button class="ghostbtn" onclick="closeAll()">取消</button>
+</div>
+
 <!-- 自定义补剂管理 -->
 <div class="sheet" id="supManageSheet">
   <div class="grab"></div>
@@ -451,9 +460,10 @@ function load(){
     const raw = JSON.parse(localStorage.getItem('fittrack_v2')||'{}');
     raw.days = raw.days||{};
     if(!Array.isArray(raw.supLib)) raw.supLib = [];
+    if(!Array.isArray(raw.supHidden)) raw.supHidden = [];
     if(!Array.isArray(raw.lib)) raw.lib = JSON.parse(JSON.stringify(DEF_LIB));
     return raw;
-  }catch(e){ return {days:{}, lib:JSON.parse(JSON.stringify(DEF_LIB))}; }
+  }catch(e){ return {days:{}, supLib:[], supHidden:[], lib:JSON.parse(JSON.stringify(DEF_LIB))}; }
 }
 function save(){ localStorage.setItem('fittrack_v2', JSON.stringify(S)); }
 function D(){ if(!S.days[viewDate]) S.days[viewDate]=blankDay(); const d=S.days[viewDate]; if(!Array.isArray(d.ex)) d.ex=[]; if(!d.sup||typeof d.sup!=='object') d.sup={}; return d; }
@@ -640,19 +650,27 @@ function dayTrained(key){
 
 // ============ 补剂方块打卡 ============
 const SUP_ICONS = ['💊','🐟','🥤','💪','🍌','☀️','🌙','🦴','🧴','🫀','🌿','🍄','🥚','🥛','🧃','🍯','🫘','🌰','🥦','🍇','⚡','🛡️','✨','💧','🧠','👁️','🦷','💚'];
-let supEditId = null, supEditIcon = '💊';
+let supEditId = null, supEditIcon = '💊', pendingDelSup = null;
+let supPressTimer = null, supPressX = 0, supPressY = 0, supIgnoreClick = false;
+function findSup(k){
+  const c = S.supLib.find(s=>s.id===k);
+  if(c) return {k, s:c.s||c.name, i:c.icon||'💊', custom:true};
+  const b = SUP_T.concat(SUP_R).find(s=>s.k===k);
+  return b ? {k, s:b.s, i:b.i, custom:false} : null;
+}
 function renderSup(){
   const isTrain = isTrainDay(viewDate);
-  const builtins = isTrain?SUP_T:SUP_R;
+  const hidden = S.supHidden||[];
+  const builtins = (isTrain?SUP_T:SUP_R).filter(s=>!hidden.includes(s.k));
   const customs = S.supLib.map(s=>({k:s.id,s:s.name,i:s.icon,n:s.name,w:'自定义补剂',custom:true}));
   const list = builtins.concat(customs);
   const done = list.filter(s=>D().sup[s.k]).length;
   document.getElementById('supBadge').textContent = `${done}/${list.length} 已打卡`;
   document.getElementById('supGrid').innerHTML =
-    `<div class="suphint">${isTrain?'🏋️ 训练日':'🛌 休息日'} · 点方块打卡</div>` +
+    `<div class="suphint">${isTrain?'🏋️ 训练日':'🛌 休息日'} · 点按打卡 · 长按删除</div>` +
     `<div class="supgrid">` +
     list.map(s=>{ const on=!!D().sup[s.k];
-      return `<button class="suptile ${on?'on':''}" title="${esc(s.n)}" onclick="toggleSup('${s.k}')">
+      return `<button class="suptile ${on?'on':''}" title="${esc(s.n)} · 长按删除" onclick="supTileClick(event,'${s.k}')" onpointerdown="supPressStart(event,'${s.k}')" oncontextmenu="event.preventDefault();askDeleteSup('${s.k}')">
         <span class="ico">${s.i}</span><span class="nm">${esc(s.s)}</span><span class="ck">✓</span>
       </button>`;
     }).join('') +
@@ -660,19 +678,63 @@ function renderSup(){
     `</div><div class="supactions"><button onclick="openSupManage()">管理自定义补剂</button></div>`;
 }
 function toggleSup(k){ D().sup[k]=!D().sup[k]; save(); renderSup(); if(D().sup[k])toast('💊 打卡成功'); }
+// 长按 = 删除入口；普通点击仍只打卡。移动端的 click 会紧随长按触发，需吞掉那一次。
+function supTileClick(ev,k){
+  ev.preventDefault();
+  if(supIgnoreClick){ supIgnoreClick=false; return; }
+  toggleSup(k);
+}
+function supPressStart(ev,k){
+  clearTimeout(supPressTimer);
+  supPressX=ev.clientX; supPressY=ev.clientY;
+  supPressTimer=setTimeout(()=>{
+    supPressTimer=null; supIgnoreClick=true;
+    setTimeout(()=>{supIgnoreClick=false;},700);
+    askDeleteSup(k);
+  },550);
+}
+function cancelSupPress(){ clearTimeout(supPressTimer); supPressTimer=null; }
+document.addEventListener('pointerup',cancelSupPress);
+document.addEventListener('pointercancel',cancelSupPress);
+document.addEventListener('pointermove',e=>{
+  if(Math.abs(e.clientX-supPressX)>8 || Math.abs(e.clientY-supPressY)>8) cancelSupPress();
+});
+function askDeleteSup(k){
+  const s=findSup(k); if(!s) return;
+  pendingDelSup=k;
+  document.getElementById('supDelName').innerHTML = `确定删除 <b style="color:var(--tx)">${esc(s.s)}</b>？<br><span style="font-size:11px;color:var(--tx3)">${s.custom?'自定义补剂会被彻底移除':'内置补剂会从补剂栏隐藏，可在管理页恢复'}</span>`;
+  clearTimeout(supPressTimer); closeAll(); show('supDeleteSheet');
+}
+function confirmDeleteSup(){
+  if(!pendingDelSup) return;
+  const k=pendingDelSup, s=findSup(k);
+  if(s && s.custom) S.supLib=S.supLib.filter(x=>x.id!==k);
+  else if(!(S.supHidden||[]).includes(k)){ S.supHidden=S.supHidden||[]; S.supHidden.push(k); }
+  pendingDelSup=null; save(); closeAll(); renderSup(); toast('补剂已删除');
+}
 function renderIconLib(){
   document.getElementById('iconLib').innerHTML = SUP_ICONS.map(i=>
     `<button class="iconopt ${i===supEditIcon?'on':''}" onclick="supEditIcon='${i}';renderIconLib();document.getElementById('supIconPreview').textContent=supEditIcon" aria-label="图标 ${i}">${i}</button>`).join('');
 }
 function openSupManage(){
-  document.getElementById('supManageBody').innerHTML = S.supLib.length
+  const customs = S.supLib.length
     ? S.supLib.map(s=>`<div class="prow" onclick="closeAll();editCustomSup('${s.id}')">
         <span style="font-size:22px">${s.icon}</span>
         <div class="nm">${esc(s.name)}<div class="st">点击改名 / 换图标 / 删除</div></div>
         <span class="mark">编辑 ›</span>
       </div>`).join('')
     : `<div class="pempty">还没有自定义补剂 · 点下面添加</div>`;
+  const hidden=(S.supHidden||[]).map(k=>findSup(k)).filter(Boolean);
+  const restored=hidden.length
+    ? `<div class="st" style="margin:16px 0 8px"><h2 style="font-size:13px">已隐藏的内置补剂</h2><span class="sub">点击恢复</span></div>` +
+      hidden.map(s=>`<div class="prow" onclick="restoreSup('${s.k}')"><span style="font-size:22px">${s.i}</span><div class="nm">${esc(s.s)}</div><span class="mark">恢复 ›</span></div>`).join('')
+    : '';
+  document.getElementById('supManageBody').innerHTML = customs + restored;
   show('supManageSheet');
+}
+function restoreSup(k){
+  S.supHidden=(S.supHidden||[]).filter(x=>x!==k);
+  save(); closeAll(); renderSup(); toast('补剂已恢复');
 }
 function editCustomSup(id){
   const s = id ? S.supLib.find(x=>x.id===id) : null;
@@ -699,9 +761,7 @@ function saveCustomSup(){
 }
 function deleteCustomSup(){
   if(!supEditId) return;
-  if(!confirm('删除这个补剂？历史打卡记录会保留。')) return;
-  S.supLib=S.supLib.filter(s=>s.id!==supEditId);
-  save(); closeAll(); renderSup(); toast('补剂已删除');
+  askDeleteSup(supEditId);
 }
 function renderDiet(){ renderStrip(); renderHero(); renderMeals(); renderSup(); }
 // ============ 记录流程 ============
@@ -867,7 +927,7 @@ function openSettings(){
   show('setSheet');
 }
 // ---- 检查更新：读 version.json 比对版本号，有新版则提供 APK 下载 ----
-const APP_VERSION='2.7.2';
+const APP_VERSION='2.7.3';
 const UPDATE_BASE = location.pathname.replace(/[^/]*$/, ''); // 站内相对路径
 function verKey(v){ return v.split('.').map(n=>+n||0); }
 function isNewer(a,b){ const x=verKey(a),y=verKey(b); for(let i=0;i<Math.max(x.length,y.length);i++){ if((y[i]||0)>(x[i]||0)) return true; if((y[i]||0)<(x[i]||0)) return false; } return false; }
@@ -934,7 +994,7 @@ function exportRange(kind){
 function importData(inp){
   const f=inp.files[0]; if(!f)return;
   const r=new FileReader();
-  r.onload=e=>{ try{ S=JSON.parse(e.target.result); if(!Array.isArray(S.lib)) S.lib=JSON.parse(JSON.stringify(DEF_LIB)); S.days=S.days||{}; save(); renderAll(); closeAll(); toast('导入成功'); }catch(err){ toast('格式错误'); } };
+  r.onload=e=>{ try{ S=JSON.parse(e.target.result); if(!Array.isArray(S.lib)) S.lib=JSON.parse(JSON.stringify(DEF_LIB)); if(!Array.isArray(S.supLib)) S.supLib=[]; if(!Array.isArray(S.supHidden)) S.supHidden=[]; S.days=S.days||{}; save(); renderAll(); closeAll(); toast('导入成功'); }catch(err){ toast('格式错误'); } };
   r.readAsText(f);
 }
 
