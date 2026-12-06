@@ -135,17 +135,28 @@ input,select,textarea{font-family:inherit}
 
 /* supplements */
 /* 补剂方块打卡：默认暗，点亮 lime */
-.suphint{font-size:11px;color:var(--tx2);margin:2px 1px 11px;display:flex;align-items:center;gap:6px}
-.supgrid{display:flex;gap:9px}
-.suptile{flex:1 1 0;min-width:0;position:relative;background:var(--card2);border:1px solid var(--line);border-radius:14px;aspect-ratio:1/1.12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:6px 3px;transition:background .22s,border-color .22s,transform .12s;overflow:hidden}
+.suphint{font-size:10.5px;color:var(--tx2);margin:2px 1px 8px;display:flex;align-items:center;gap:6px}
+.supgrid{display:flex;flex-wrap:wrap;gap:7px 6px}
+.suptile{flex:0 0 calc((100% - 24px)/5);height:58px;min-width:0;position:relative;background:var(--card2);border:1px solid var(--line);border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 2px;transition:background .22s,border-color .22s,transform .12s;overflow:hidden}
 .suptile:active{transform:scale(.94)}
-.suptile .ico{font-size:25px;line-height:1;filter:grayscale(1) opacity(.4);transition:filter .25s}
-.suptile .nm{font-size:10px;color:var(--tx3);text-align:center;line-height:1.25;font-weight:600;transition:color .22s}
+.suptile .ico{font-size:21px;line-height:1;filter:grayscale(1) opacity(.4);transition:filter .25s}
+.suptile .nm{max-width:100%;font-size:9px;color:var(--tx2);text-align:center;line-height:1.2;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .22s}
 .suptile.on{background:linear-gradient(160deg,rgba(198,244,50,.17),rgba(198,244,50,.04));border-color:rgba(198,244,50,.6)}
 .suptile.on .ico{filter:none}
 .suptile.on .nm{color:var(--lime)}
-.suptile .ck{position:absolute;top:6px;right:6px;width:15px;height:15px;border-radius:50%;background:var(--lime);color:#111;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(.5);transition:opacity .2s,transform .2s}
+.suptile .ck{position:absolute;top:3px;right:3px;width:12px;height:12px;border-radius:50%;background:var(--lime);color:#111;font-size:8px;font-weight:800;display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(.5);transition:opacity .2s,transform .2s}
 .suptile.on .ck{opacity:1;transform:scale(1)}
+.suptile.add{border-style:dashed;color:var(--tx2);font-size:20px;gap:0}
+.suptile.add small{font-size:8.5px;font-weight:600}
+.supactions{display:flex;justify-content:flex-end;margin-top:7px}
+.supactions button{font-size:10.5px;color:var(--tx2);padding:5px 2px 5px 10px}
+.supedit{display:flex;align-items:center;gap:10px;margin:10px 0}
+.supedit input{flex:1;min-width:0;background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:12px;color:var(--tx);font-size:14px}
+.supiconpreview{width:44px;height:44px;border-radius:11px;background:var(--card2);border:1px solid var(--line);font-size:23px}
+.iconlib{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:8px 0 14px}
+.iconopt{height:43px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:22px}
+.iconopt.on{border-color:var(--lime);background:rgba(198,244,50,.1)}
+.supdel{width:100%;padding:11px;color:#ff8d8d;font-size:12px;margin-top:6px}
 .wbtns{display:flex;gap:6px;margin-top:10px}
 .wbtn{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:12px;font-weight:600;color:var(--tx2)}
 .wbtn:active{background:var(--lime);color:#111}
@@ -365,6 +376,30 @@ input,select,textarea{font-family:inherit}
   <div class="srow" style="font-size:11px;color:var(--tx3)">目标：70kg · 蛋白140g · 碳水315g · 脂肪63g · 2450kcal · 纤维25g</div>
 </div>
 
+<!-- 自定义补剂管理 -->
+<div class="sheet" id="supManageSheet">
+  <div class="grab"></div>
+  <h3>自定义补剂</h3>
+  <div id="supManageBody"></div>
+  <button class="bigbtn" onclick="closeAll();editCustomSup()">＋ 添加补剂</button>
+  <button class="ghostbtn" onclick="closeAll()">完成</button>
+</div>
+
+<!-- 自定义补剂 bottom sheet -->
+<div class="sheet" id="supSheet">
+  <div class="grab"></div>
+  <h3 id="supSheetTitle">添加补剂</h3>
+  <div class="supedit">
+    <button class="supiconpreview" id="supIconPreview" onclick="document.getElementById('iconLib').scrollIntoView({behavior:'smooth',block:'center'})" aria-label="选择图标">💊</button>
+    <input id="supNameInput" maxlength="12" placeholder="补剂名称，如：新美片 / 维D" autocomplete="off">
+  </div>
+  <div style="font-size:11px;color:var(--tx2)">选一个图标</div>
+  <div class="iconlib" id="iconLib"></div>
+  <button class="bigbtn" onclick="saveCustomSup()">保存到补剂栏</button>
+  <button class="supdel" id="supDelBtn" onclick="deleteCustomSup()" style="display:none">删除这个补剂</button>
+  <button class="ghostbtn" onclick="closeAll()">取消</button>
+</div>
+
 <!-- 选动作 bottom sheet -->
 <div class="sheet" id="exSheet">
   <div class="grab"></div>
@@ -380,9 +415,9 @@ input,select,textarea{font-family:inherit}
 // ============ 常量 ============
 const T = { kcal:2450, protein:140, carb:315, fat:63, fiber:25 };
 const MEALS = [
-  {key:'b', name:'早餐', tgt:'蛋白30-40 · 碳水60-80 · 脂肪10-15', sug:()=>h()<10},
-  {key:'l', name:'午餐', tgt:'蛋白40-45 · 碳水80-100 · 脂肪20', sug:()=>h()>=10&&h()<15},
-  {key:'d', name:'晚餐', tgt:'蛋白35-40 · 碳水50-70 · 脂肪20', sug:()=>h()>=15&&h()<21}
+  {key:'b', name:'早餐', tgt:'蛋白30-40 · 碳水60-80 · 脂肪10-15'},
+  {key:'l', name:'午餐', tgt:'蛋白40-45 · 碳水80-100 · 脂肪20'},
+  {key:'d', name:'晚餐', tgt:'蛋白35-40 · 碳水50-70 · 脂肪20'}
 ];
 const SUP_T = [
   {k:'t_fish', n:'Swisse 鱼油 1粒', s:'鱼油', w:'晚餐随餐', i:'🐟'},
@@ -404,7 +439,6 @@ const DEF_LIB = [
   {id:'l8', name:'腿弯举', sets:3}, {id:'l9', name:'卷腹', sets:3},
   {id:'l10', name:'侧平举', sets:3}, {id:'l11', name:'三头下压', sets:3}
 ];
-const h = ()=>new Date().getHours();
 
 // ============ 状态 ============
 let S = load(), viewDate = todayKey(), pg = 'diet';
@@ -416,12 +450,13 @@ function load(){
   try{
     const raw = JSON.parse(localStorage.getItem('fittrack_v2')||'{}');
     raw.days = raw.days||{};
+    if(!Array.isArray(raw.supLib)) raw.supLib = [];
     if(!Array.isArray(raw.lib)) raw.lib = JSON.parse(JSON.stringify(DEF_LIB));
     return raw;
   }catch(e){ return {days:{}, lib:JSON.parse(JSON.stringify(DEF_LIB))}; }
 }
 function save(){ localStorage.setItem('fittrack_v2', JSON.stringify(S)); }
-function D(){ if(!S.days[viewDate]) S.days[viewDate]=blankDay(); const d=S.days[viewDate]; if(!Array.isArray(d.ex)) d.ex=[]; return d; }
+function D(){ if(!S.days[viewDate]) S.days[viewDate]=blankDay(); const d=S.days[viewDate]; if(!Array.isArray(d.ex)) d.ex=[]; if(!d.sup||typeof d.sup!=='object') d.sup={}; return d; }
 // 兼容旧版：没有 train 字段时，按旧排班推断一次（只读，不写库）
 function isTrainDay(key){
   const dd=S.days[key];
@@ -572,7 +607,7 @@ function renderHero(){
 // ============ Meals ============
 function renderMeals(){
   document.getElementById('meals').innerHTML = MEALS.map(m=>{
-    const x = mealTotals(m.key), open = x.n>0 || m.sug();
+    const x = mealTotals(m.key), open = false; // 三餐默认收起，不再按时间或已有记录自动展开
     const entries = (D().meals[m.key]||[]).map((e,i)=>
       `<div class="entry"><span class="n">${esc(e.food)}</span><span class="m">P<b>${e.p}</b> C<b>${e.c}</b> F<b>${e.f}</b> · <b>${kcalOfE(e)}</b>kcal</span><span class="del" onclick="delEntry('${m.key}',${i})">✕</span></div>`).join('');
     return `<div class="meal ${open?'open':''}">
@@ -604,30 +639,78 @@ function dayTrained(key){
 }
 
 // ============ 补剂方块打卡 ============
+const SUP_ICONS = ['💊','🐟','🥤','💪','🍌','☀️','🌙','🦴','🧴','🫀','🌿','🍄','🥚','🥛','🧃','🍯','🫘','🌰','🥦','🍇','⚡','🛡️','✨','💧','🧠','👁️','🦷','💚'];
+let supEditId = null, supEditIcon = '💊';
 function renderSup(){
   const isTrain = isTrainDay(viewDate);
-  const list = isTrain?SUP_T:SUP_R;
+  const builtins = isTrain?SUP_T:SUP_R;
+  const customs = S.supLib.map(s=>({k:s.id,s:s.name,i:s.icon,n:s.name,w:'自定义补剂',custom:true}));
+  const list = builtins.concat(customs);
   const done = list.filter(s=>D().sup[s.k]).length;
   document.getElementById('supBadge').textContent = `${done}/${list.length} 已打卡`;
   document.getElementById('supGrid').innerHTML =
     `<div class="suphint">${isTrain?'🏋️ 训练日':'🛌 休息日'} · 点方块打卡</div>` +
     `<div class="supgrid">` +
     list.map(s=>{ const on=!!D().sup[s.k];
-      return `<button class="suptile ${on?'on':''}" title="${esc(s.n)} · ${esc(s.w)}" onclick="toggleSup('${s.k}')">
-        <span class="ico">${s.i}</span><span class="nm">${s.s}</span><span class="ck">✓</span>
+      return `<button class="suptile ${on?'on':''}" title="${esc(s.n)}" onclick="toggleSup('${s.k}')">
+        <span class="ico">${s.i}</span><span class="nm">${esc(s.s)}</span><span class="ck">✓</span>
       </button>`;
-    }).join('') + `</div>`;
+    }).join('') +
+    `<button class="suptile add" onclick="editCustomSup()" aria-label="添加补剂"><span>＋</span><small>添加</small></button>` +
+    `</div><div class="supactions"><button onclick="openSupManage()">管理自定义补剂</button></div>`;
 }
 function toggleSup(k){ D().sup[k]=!D().sup[k]; save(); renderSup(); if(D().sup[k])toast('💊 打卡成功'); }
+function renderIconLib(){
+  document.getElementById('iconLib').innerHTML = SUP_ICONS.map(i=>
+    `<button class="iconopt ${i===supEditIcon?'on':''}" onclick="supEditIcon='${i}';renderIconLib();document.getElementById('supIconPreview').textContent=supEditIcon" aria-label="图标 ${i}">${i}</button>`).join('');
+}
+function openSupManage(){
+  document.getElementById('supManageBody').innerHTML = S.supLib.length
+    ? S.supLib.map(s=>`<div class="prow" onclick="closeAll();editCustomSup('${s.id}')">
+        <span style="font-size:22px">${s.icon}</span>
+        <div class="nm">${esc(s.name)}<div class="st">点击改名 / 换图标 / 删除</div></div>
+        <span class="mark">编辑 ›</span>
+      </div>`).join('')
+    : `<div class="pempty">还没有自定义补剂 · 点下面添加</div>`;
+  show('supManageSheet');
+}
+function editCustomSup(id){
+  const s = id ? S.supLib.find(x=>x.id===id) : null;
+  closeAll();
+  supEditId = s ? s.id : null;
+  supEditIcon = s ? s.icon : '💊';
+  document.getElementById('supSheetTitle').textContent = s ? '编辑补剂' : '添加补剂';
+  document.getElementById('supNameInput').value = s ? s.name : '';
+  document.getElementById('supIconPreview').textContent = supEditIcon;
+  document.getElementById('supDelBtn').style.display = s ? '' : 'none';
+  renderIconLib(); show('supSheet');
+  setTimeout(()=>{ if(!s) document.getElementById('supNameInput').focus(); },300);
+}
+function saveCustomSup(){
+  const name = document.getElementById('supNameInput').value.trim();
+  if(!name){ toast('先填写补剂名称'); return; }
+  if(supEditId){
+    const s=S.supLib.find(x=>x.id===supEditId);
+    if(s){ s.name=name; s.icon=supEditIcon; }
+  }else{
+    S.supLib.push({id:'sup_'+Date.now().toString(36), name, icon:supEditIcon});
+  }
+  save(); closeAll(); renderSup(); toast(supEditId?'补剂已更新':'已添加到补剂栏');
+}
+function deleteCustomSup(){
+  if(!supEditId) return;
+  if(!confirm('删除这个补剂？历史打卡记录会保留。')) return;
+  S.supLib=S.supLib.filter(s=>s.id!==supEditId);
+  save(); closeAll(); renderSup(); toast('补剂已删除');
+}
 function renderDiet(){ renderStrip(); renderHero(); renderMeals(); renderSup(); }
 // ============ 记录流程 ============
 let logMeal='b', logSrc='qa', cfmItems=[], cfmMeal='b';
 function openLog(meal){ if(meal) logMeal=meal; renderMealPick(); setSrc(logSrc); show('logSheet'); }
 function renderMealPick(){
-  const sug = MEALS.find(m=>m.sug());
   document.getElementById('mealPick').innerHTML =
-    MEALS.map(m=>`<button class="mpick ${m.key===logMeal?'on':''}" onclick="setLogMeal('${m.key}')">${m.name}${sug&&sug.key===m.key?' ✦':''}</button>`).join('')
-    + `<div class="pickhint">✦ = 按当前时间推荐 · 任意餐随时可补记，先选餐次再填</div>`;
+    MEALS.map(m=>`<button class="mpick ${m.key===logMeal?'on':''}" onclick="setLogMeal('${m.key}')">${m.name}</button>`).join('')
+    + `<div class="pickhint">手动选择餐次 · 早中晚餐都可以随时补记</div>`;
 }
 function setLogMeal(k){
   logMeal=k; renderMealPick();
@@ -784,7 +867,7 @@ function openSettings(){
   show('setSheet');
 }
 // ---- 检查更新：读 version.json 比对版本号，有新版则提供 APK 下载 ----
-const APP_VERSION='2.7.1';
+const APP_VERSION='2.7.2';
 const UPDATE_BASE = location.pathname.replace(/[^/]*$/, ''); // 站内相对路径
 function verKey(v){ return v.split('.').map(n=>+n||0); }
 function isNewer(a,b){ const x=verKey(a),y=verKey(b); for(let i=0;i<Math.max(x.length,y.length);i++){ if((y[i]||0)>(x[i]||0)) return true; if((y[i]||0)<(x[i]||0)) return false; } return false; }
