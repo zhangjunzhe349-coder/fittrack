@@ -1,6 +1,6 @@
 {
-  "version": "2.7.3",
+  "version": "2.7.4",
   "apk": "fittrack.apk",
-  "note": "长按补剂删除 · 内置补剂可恢复",
-  "updatedAt": "2026-12-06"
+  "note": "长按饮食条目编辑数值",
+  "updatedAt": "2026-12-12"
 }
