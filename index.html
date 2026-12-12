@@ -116,7 +116,8 @@ input,select,textarea{font-family:inherit}
 .meal.open .body{display:block}
 .meal .mh .arr{color:var(--tx3);font-size:12px;transition:transform .2s}
 .meal.open .mh .arr{transform:rotate(90deg)}
-.entry{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--card2);border-radius:10px;margin-bottom:6px;font-size:13px}
+.entry{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--card2);border-radius:10px;margin-bottom:6px;font-size:13px;cursor:pointer;transition:background .15s}
+.entry:active{background:rgba(198,244,50,.08)}
 .entry .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .entry .m{font-size:11px;color:var(--tx2);white-space:nowrap}
 .entry .m b{color:var(--tx)}
@@ -303,7 +304,7 @@ input,select,textarea{font-family:inherit}
       <div class="hintline" id="heroHint"></div>
     </div>
 
-    <div class="st"><h2>三餐</h2><span class="sub">每餐随时可记 · 点 ＋ 添加</span></div>
+    <div class="st"><h2>三餐</h2><span class="sub">点开查看 · 长按条目改数值</span></div>
     <div id="meals"></div>
 
     <div class="st"><h2>补剂</h2><span class="sub" id="supBadge"></span></div>
@@ -362,6 +363,25 @@ input,select,textarea{font-family:inherit}
   <div class="cfm" id="cfmList"></div>
   <button class="bigbtn" onclick="saveConfirm()">✓ 确认保存</button>
   <button class="ghostbtn" onclick="backToPaste()">← 返回修改</button>
+</div>
+
+<!-- 长按编辑已记录的食物 -->
+<div class="sheet" id="entrySheet">
+  <div class="grab"></div>
+  <h3>编辑食物</h3>
+  <div class="cfcard">
+    <div class="cfhead"><input class="food" id="efFood" maxlength="60" placeholder="食物名"></div>
+    <div class="cfgrid">
+      <div class="cell"><input type="number" id="efP" step="0.1" min="0"><span class="lbl">蛋白g</span></div>
+      <div class="cell"><input type="number" id="efC" step="0.1" min="0"><span class="lbl">碳水g</span></div>
+      <div class="cell"><input type="number" id="efF" step="0.1" min="0"><span class="lbl">脂肪g</span></div>
+      <div class="cell"><input type="number" id="efFib" step="0.1" min="0"><span class="lbl">纤维g</span></div>
+      <div class="cell kc"><input type="number" id="efKc" step="1" min="0"><span class="lbl">kcal</span></div>
+    </div>
+  </div>
+  <div id="entryEditHint" style="font-size:11px;color:var(--tx2);margin-bottom:6px;line-height:1.6"></div>
+  <button class="bigbtn" onclick="saveEntryEdit()">保存修改</button>
+  <button class="ghostbtn" onclick="closeAll()">取消</button>
 </div>
 
 <!-- 设置 sheet -->
@@ -619,7 +639,9 @@ function renderMeals(){
   document.getElementById('meals').innerHTML = MEALS.map(m=>{
     const x = mealTotals(m.key), open = false; // 三餐默认收起，不再按时间或已有记录自动展开
     const entries = (D().meals[m.key]||[]).map((e,i)=>
-      `<div class="entry"><span class="n">${esc(e.food)}</span><span class="m">P<b>${e.p}</b> C<b>${e.c}</b> F<b>${e.f}</b> · <b>${kcalOfE(e)}</b>kcal</span><span class="del" onclick="delEntry('${m.key}',${i})">✕</span></div>`).join('');
+      `<div class="entry" title="长按编辑数值" tabindex="0" onkeydown="if(event.key==='Enter')editEntry('${m.key}',${i})" onpointerdown="if(!event.target.closest('.del'))entryPressStart(event,'${m.key}',${i})" oncontextmenu="event.preventDefault();editEntry('${m.key}',${i})">
+        <span class="n">${esc(e.food)}</span><span class="m">P<b>${e.p}</b> C<b>${e.c}</b> F<b>${e.f}</b> · <b>${kcalOfE(e)}</b>kcal</span><span class="del" onclick="delEntry('${m.key}',${i})">✕</span>
+      </div>`).join('');
     return `<div class="meal ${open?'open':''}">
       <div class="mh" onclick="this.parentElement.classList.toggle('open')">
         <span class="arr">›</span><h3>${m.name}</h3><span class="tgt">${m.tgt}</span>
@@ -633,6 +655,39 @@ function renderMeals(){
   }).join('');
 }
 function delEntry(k,i){ D().meals[k].splice(i,1); save(); renderDiet(); }
+
+// ============ 长按编辑已记录的食物 ============
+let entryEditMeal=null, entryEditIdx=-1, entryPressTimer=null, entryPressX=0, entryPressY=0;
+function entryPressStart(ev,k,i){
+  if(ev.pointerType==='mouse' && ev.button!==0) return;
+  clearTimeout(entryPressTimer);
+  entryPressX=ev.clientX; entryPressY=ev.clientY;
+  entryPressTimer=setTimeout(()=>{ entryPressTimer=null; editEntry(k,i); },550);
+}
+function cancelEntryPress(){ clearTimeout(entryPressTimer); entryPressTimer=null; }
+function editEntry(k,i){
+  cancelEntryPress();
+  const e=(D().meals[k]||[])[i]; if(!e) return;
+  entryEditMeal=k; entryEditIdx=i;
+  document.getElementById('efFood').value=e.food||'';
+  document.getElementById('efP').value=e.p||0;
+  document.getElementById('efC').value=e.c||0;
+  document.getElementById('efF').value=e.f||0;
+  document.getElementById('efFib').value=e.fib||0;
+  document.getElementById('efKc').value=e.kc||0;
+  const meal=MEALS.find(m=>m.key===k);
+  document.getElementById('entryEditHint').innerHTML=`已记入「${meal?meal.name:k}」· kcal 填 0 时按蛋白/碳水/脂肪自动反算`;
+  closeAll(); show('entrySheet');
+  setTimeout(()=>document.getElementById('efFood').focus(),300);
+}
+function saveEntryEdit(){
+  const e=(D().meals[entryEditMeal]||[])[entryEditIdx]; if(!e) return;
+  const val=id=>Math.max(0,+document.getElementById(id).value||0);
+  e.food=document.getElementById('efFood').value.trim()||'未命名食物';
+  e.p=val('efP'); e.c=val('efC'); e.f=val('efF'); e.fib=val('efFib'); e.kc=val('efKc');
+  save(); closeAll(); renderDiet(); toast('✓ 已修改');
+}
+
 
 // ============ 月历相关已移除（用户要求去掉本月概览折叠） ============
 function dayStatus(key){
@@ -694,9 +749,10 @@ function supPressStart(ev,k){
   },550);
 }
 function cancelSupPress(){ clearTimeout(supPressTimer); supPressTimer=null; }
-document.addEventListener('pointerup',cancelSupPress);
-document.addEventListener('pointercancel',cancelSupPress);
+document.addEventListener('pointerup',()=>{cancelSupPress();cancelEntryPress();});
+document.addEventListener('pointercancel',()=>{cancelSupPress();cancelEntryPress();});
 document.addEventListener('pointermove',e=>{
+  if(Math.abs(e.clientX-entryPressX)>8 || Math.abs(e.clientY-entryPressY)>8) cancelEntryPress();
   if(Math.abs(e.clientX-supPressX)>8 || Math.abs(e.clientY-supPressY)>8) cancelSupPress();
 });
 function askDeleteSup(k){
@@ -927,7 +983,7 @@ function openSettings(){
   show('setSheet');
 }
 // ---- 检查更新：读 version.json 比对版本号，有新版则提供 APK 下载 ----
-const APP_VERSION='2.7.3';
+const APP_VERSION='2.7.4';
 const UPDATE_BASE = location.pathname.replace(/[^/]*$/, ''); // 站内相对路径
 function verKey(v){ return v.split('.').map(n=>+n||0); }
 function isNewer(a,b){ const x=verKey(a),y=verKey(b); for(let i=0;i<Math.max(x.length,y.length);i++){ if((y[i]||0)>(x[i]||0)) return true; if((y[i]||0)<(x[i]||0)) return false; } return false; }
